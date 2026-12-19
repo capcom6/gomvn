@@ -62,7 +62,7 @@ The `release` and `snapshot` names used in the sample configuration are configur
 - Manage repository users through a browser admin interface and API
 - Generate user tokens and store only their bcrypt hashes
 - Restrict each user to allowed repository paths and deploy permissions
-- Use SQLite, MySQL, or PostgreSQL for application data
+- Use SQLite, MySQL, or PostgreSQL for application data (SQLite requires a CGO-enabled build)
 - Store artifacts on the local filesystem or in an S3-compatible bucket
 - Use the standard AWS credential chain when S3 credentials are omitted
 - Build multi-platform release archives and container images with GoReleaser
@@ -97,7 +97,7 @@ database:
   dsn: host=postgres.example.com user=gomvn password=change-me dbname=gomvn port=5432 sslmode=require
 ```
 
-Keep the remaining sample settings, including local artifact storage at `data/repository`. The database host must be reachable from the container; `localhost` inside the container refers to the container itself.
+Keep the remaining sample settings, including local artifact storage at `data/repository`. Published images are built with CGO disabled, so the sample configuration's `sqlite` driver is rejected at startup — MySQL or PostgreSQL is required. The database host must be reachable from the container; `localhost` inside the container refers to the container itself.
 
 Create the data directory and start a pinned release image:
 
@@ -134,7 +134,7 @@ Pin a version tag or digest for repeatable deployments instead of relying on `la
 
 GoReleaser publishes `tar.gz` archives for Linux and macOS and `zip` archives for Windows. Download the archive matching your operating system and CPU architecture from the [releases page](https://github.com/capcom6/gomvn/releases).
 
-The current archive configuration packages the binary but does not declare the runtime `views` directory as an extra archive file. From a source checkout of the same release tag, place the matching configuration and views beside the extracted binary:
+The current archive configuration packages the binary but does not declare the runtime `views` directory as an extra archive file. Release binaries are built with `CGO_ENABLED=0`, so `database.driver` must be `mysql` or `postgres`: a CGO-less binary refuses to start with `sqlite` selected, reporting that CGO is required. From a source checkout of the same release tag, place the matching configuration and views beside the extracted binary:
 
 ```bash
 sudo mkdir -p /opt/gomvn
@@ -193,6 +193,8 @@ Authenticated repository access is authorized against the user's allowed paths. 
 | ----------------- | -------------------------------- |
 | `database.driver` | `sqlite`, `mysql`, or `postgres` |
 | `database.dsn`    | Driver-specific data source name |
+
+The `sqlite` driver requires a binary built with CGO (`CGO_ENABLED=1`), which is the default for local source builds. Binaries built with `CGO_ENABLED=0` — including published release archives and container images — stop at startup with `CGO is required for the sqlite driver` when `sqlite` is selected; use `mysql` or `postgres` with those builds.
 
 ### Repositories
 

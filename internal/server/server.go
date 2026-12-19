@@ -10,7 +10,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/logger"
-	"github.com/gofiber/fiber/v2/middleware/recover"
+	fiberrecover "github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/template/html"
 
 	"github.com/gomvn/gomvn/internal/config"
@@ -19,6 +19,16 @@ import (
 	"github.com/gomvn/gomvn/internal/service/storage"
 	"github.com/gomvn/gomvn/internal/service/users"
 )
+
+type Server struct {
+	app     *fiber.App
+	name    string
+	listen  string
+	ps      *service.PathService
+	storage *storage.Storage
+	us      *users.Service
+	rs      *service.RepoService
+}
 
 func New(
 	conf *config.App,
@@ -38,7 +48,7 @@ func New(
 		StreamRequestBody:     true,
 	})
 
-	app.Use(recover.New())
+	app.Use(fiberrecover.New())
 	app.Use(compress.New())
 	app.Use(logger.New())
 
@@ -101,16 +111,6 @@ func registerAPI(app *fiber.App, us *users.Service, server *Server) {
 	api.Get("/users/:id/refresh", server.handleAPIGetUsersRefresh)
 
 	api.Put("/users/:id/paths", server.handleAPIPutUsersPaths)
-}
-
-type Server struct {
-	app     *fiber.App
-	name    string
-	listen  string
-	ps      *service.PathService
-	storage *storage.Storage
-	us      *users.Service
-	rs      *service.RepoService
 }
 
 func (s *Server) Listen() error {

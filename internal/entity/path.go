@@ -25,7 +25,7 @@ func NewPath(userID uint, path string, deploy bool) Path {
 }
 
 func NewPathID(userID uint, path string) Path {
-	//nolint:exhaustruct // partial constructor
+	//nolint:exhaustruct_v5 // partial constructor
 	return Path{
 		UserID: userID,
 		Path:   path,

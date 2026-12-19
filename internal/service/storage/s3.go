@@ -98,8 +98,7 @@ func (a *s3Adapter) ListItems(pathname string) ([]fileInfo, error) {
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(context.Background())
 		if err != nil {
-			var nf *types.NoSuchBucket
-			if errors.As(err, &nf) {
+			if _, ok := errors.AsType[*types.NoSuchBucket](err); ok {
 				return nil, fs.ErrNotExist
 			}
 			return nil, fmt.Errorf("failed to list items at %s: %w", pathname, err)
