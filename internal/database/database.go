@@ -23,7 +23,12 @@ const (
 )
 
 func New(conf *config.App) (*gorm.DB, error) {
-	if err := os.MkdirAll("data", os.ModeDir); err != nil {
+	if err := validateDriverCGO(conf.Database.Driver, cgoEnabled); err != nil {
+		log.Println(err)
+		return nil, err
+	}
+
+	if err := os.MkdirAll("data", 0o750); err != nil {
 		log.Println("cannot create data directory")
 		return nil, fmt.Errorf("failed to create data directory: %w", err)
 	}
@@ -66,4 +71,17 @@ func New(conf *config.App) (*gorm.DB, error) {
 	}
 
 	return db, nil
+}
+
+// validateDriverCGO reports whether the configured driver can open in this build.
+// Only mysql and postgres work without CGO; every other value falls through to sqlite in New.
+func validateDriverCGO(driver string, cgo bool) error {
+	if cgo || driver == DriverMySQL || driver == DriverPostgres {
+		return nil
+	}
+
+	return fmt.Errorf(
+		"%w: this binary was built with CGO disabled; rebuild with CGO_ENABLED=1 or set database.driver to %q or %q",
+		ErrCGORequired, DriverMySQL, DriverPostgres,
+	)
 }

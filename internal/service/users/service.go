@@ -12,16 +12,16 @@ const (
 	BcryptCost  = 12
 )
 
+type Service struct {
+	db   *gorm.DB
+	conf *config.App
+}
+
 func New(db *gorm.DB, conf *config.App) *Service {
 	return &Service{
 		db:   db,
 		conf: conf,
 	}
-}
-
-type Service struct {
-	db   *gorm.DB
-	conf *config.App
 }
 
 func (s *Service) GetAll(limit, offset int) ([]entity.User, int64, error) {
